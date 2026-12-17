@@ -1,0 +1,359 @@
+import 'package:flutter/material.dart';
+
+void main() {
+  runApp(const MyApp());
+}
+
+class MyApp extends StatelessWidget {
+  const MyApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'Unit Converter',
+      theme: ThemeData(
+        colorSchemeSeed: Colors.deepPurple,
+        useMaterial3: true,
+      ),
+      home: const HomeScreen(),
+    );
+  }
+}
+
+// HOME SCREEN
+class HomeScreen extends StatelessWidget {
+  const HomeScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Unit Converter'),
+        centerTitle: true,
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(
+              Icons.swap_horiz,
+              size: 80,
+              color: Colors.deepPurple,
+            ),
+            const SizedBox(height: 20),
+            const Text(
+              'Choose a Converter',
+              style: TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 30),
+
+            converterButton(context, 'Length Converter',
+                Icons.straighten, const LengthScreen()),
+
+            converterButton(context, 'Weight Converter',
+                Icons.monitor_weight, const WeightScreen()),
+
+            converterButton(context, 'Temperature Converter',
+                Icons.thermostat, const TemperatureScreen()),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget converterButton(
+    BuildContext context,
+    String title,
+    IconData icon,
+    Widget screen,
+  ) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 15),
+      child: SizedBox(
+        width: double.infinity,
+        height: 60,
+        child: ElevatedButton.icon(
+          icon: Icon(icon),
+          label: Text(title),
+          onPressed: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (context) => screen),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+// COMMON CONVERTER SCREEN
+class ConverterScreen extends StatefulWidget {
+  final String title;
+  final List<String> units;
+  final String type;
+
+  const ConverterScreen({
+    super.key,
+    required this.title,
+    required this.units,
+    required this.type,
+  });
+
+  @override
+  State<ConverterScreen> createState() => _ConverterScreenState();
+}
+
+class _ConverterScreenState extends State<ConverterScreen> {
+  final TextEditingController controller = TextEditingController();
+
+  String fromUnit = '';
+  String toUnit = '';
+  String result = '';
+
+  @override
+  void initState() {
+    super.initState();
+    fromUnit = widget.units[0];
+    toUnit = widget.units[1];
+  }
+
+  double convert(double value) {
+    if (widget.type == 'length') {
+      const factors = {
+        'Metre': 1.0,
+        'Kilometre': 1000.0,
+        'Centimetre': 0.01,
+        'Millimetre': 0.001,
+        'Foot': 0.3048,
+        'Inch': 0.0254,
+      };
+
+      return value * factors[fromUnit]! / factors[toUnit]!;
+    }
+
+    if (widget.type == 'weight') {
+      const factors = {
+        'Kilogram': 1.0,
+        'Gram': 0.001,
+        'Milligram': 0.000001,
+        'Pound': 0.45359237,
+      };
+
+      return value * factors[fromUnit]! / factors[toUnit]!;
+    }
+
+    double celsius;
+
+    switch (fromUnit) {
+      case 'Celsius':
+        celsius = value;
+        break;
+      case 'Fahrenheit':
+        celsius = (value - 32) * 5 / 9;
+        break;
+      default:
+        celsius = value - 273.15;
+    }
+
+    switch (toUnit) {
+      case 'Celsius':
+        return celsius;
+      case 'Fahrenheit':
+        return (celsius * 9 / 5) + 32;
+      default:
+        return celsius + 273.15;
+    }
+  }
+
+  void calculate() {
+    double? value = double.tryParse(controller.text);
+
+    if (value == null) {
+      setState(() {
+        result = 'Please enter a valid number';
+      });
+      return;
+    }
+
+    double converted = convert(value);
+
+    setState(() {
+      result = converted.toStringAsFixed(4);
+    });
+  }
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(widget.title),
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            TextField(
+              controller: controller,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+                signed: true,
+              ),
+              decoration: const InputDecoration(
+                labelText: 'Enter value',
+                border: OutlineInputBorder(),
+              ),
+            ),
+
+            const SizedBox(height: 20),
+
+            DropdownButtonFormField<String>(
+              value: fromUnit,
+              decoration: const InputDecoration(
+                labelText: 'From',
+                border: OutlineInputBorder(),
+              ),
+              items: widget.units.map((unit) {
+                return DropdownMenuItem(
+                  value: unit,
+                  child: Text(unit),
+                );
+              }).toList(),
+              onChanged: (value) {
+                setState(() {
+                  fromUnit = value!;
+                  result = '';
+                });
+              },
+            ),
+
+            const SizedBox(height: 20),
+
+            const Icon(Icons.arrow_downward, size: 30),
+
+            const SizedBox(height: 20),
+
+            DropdownButtonFormField<String>(
+              value: toUnit,
+              decoration: const InputDecoration(
+                labelText: 'To',
+                border: OutlineInputBorder(),
+              ),
+              items: widget.units.map((unit) {
+                return DropdownMenuItem(
+                  value: unit,
+                  child: Text(unit),
+                );
+              }).toList(),
+              onChanged: (value) {
+                setState(() {
+                  toUnit = value!;
+                  result = '';
+                });
+              },
+            ),
+
+            const SizedBox(height: 25),
+
+            SizedBox(
+              width: double.infinity,
+              height: 50,
+              child: ElevatedButton(
+                onPressed: calculate,
+                child: const Text('Convert'),
+              ),
+            ),
+
+            const SizedBox(height: 25),
+
+            const Text(
+              'Result',
+              style: TextStyle(fontSize: 20),
+            ),
+
+            const SizedBox(height: 10),
+
+            Text(
+              result.isEmpty ? '0.0000' : result,
+              style: const TextStyle(
+                fontSize: 30,
+                fontWeight: FontWeight.bold,
+                color: Colors.deepPurple,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// LENGTH SCREEN
+class LengthScreen extends StatelessWidget {
+  const LengthScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const ConverterScreen(
+      title: 'Length Converter',
+      type: 'length',
+      units: [
+        'Metre',
+        'Kilometre',
+        'Centimetre',
+        'Millimetre',
+        'Foot',
+        'Inch',
+      ],
+    );
+  }
+}
+
+// WEIGHT SCREEN
+class WeightScreen extends StatelessWidget {
+  const WeightScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const ConverterScreen(
+      title: 'Weight Converter',
+      type: 'weight',
+      units: [
+        'Kilogram',
+        'Gram',
+        'Milligram',
+        'Pound',
+      ],
+    );
+  }
+}
+
+// TEMPERATURE SCREEN
+class TemperatureScreen extends StatelessWidget {
+  const TemperatureScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const ConverterScreen(
+      title: 'Temperature Converter',
+      type: 'temperature',
+      units: [
+        'Celsius',
+        'Fahrenheit',
+        'Kelvin',
+      ],
+    );
+  }
+}
